@@ -14,17 +14,23 @@ cask "blank-screensaver" do
   end
 
   preflight_steps do
-    remove [
-      "{{user}}/Library/Screen Savers/Blank.qtz",
-      "{{user}}/Library/Screen Savers/Blank.saver",
-    ], recursive: true
+    remove ["Blank.qtz", "Blank.saver"],
+           base: :screen_saverdir,
+           recursive: true
   end
 
   if MacOS.version >= :big_sur
-    postflight_steps do
-      run "/usr/bin/xattr",
-          args: ["-d", "com.apple.quarantine", "{{user}}/Library/Screen Savers/Blank.saver"]
-    end
+    postflight_steps steps: [
+      {
+        type:            "run",
+        command:         "/usr/bin/xattr",
+        args:            ["-d", "com.apple.quarantine", "Blank.saver"],
+        chdir:           { base: "screen_saverdir", path: "." },
+        writable_paths:  [{ base: "screen_saverdir", path: "Blank.saver" }],
+        allow_failure:   true,
+        suppress_stderr: true,
+      },
+    ]
   end
 
   caveats <<~EOS
